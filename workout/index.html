@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jebs Workout Tracker — Email Confirmation</title>
+<style>
+  :root {
+    --red: #cc2200;
+    --bg: #0d0d0d;
+    --bg2: #1a1a1a;
+    --text: #ffffff;
+    --text3: #888888;
+    --green: #00cc44;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card {
+    max-width: 420px;
+    width: 100%;
+    padding: 40px 32px;
+    text-align: center;
+  }
+  .logo {
+    font-family: 'Arial Black', Arial, sans-serif;
+    font-weight: 900;
+    font-size: 32px;
+    color: var(--red);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .tagline {
+    color: var(--text3);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+  .icon {
+    font-size: 56px;
+    margin: 24px 0;
+  }
+  .status {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .status.success { color: var(--green); }
+  .status.error { color: var(--red); }
+  .detail {
+    font-size: 14px;
+    color: var(--text3);
+    line-height: 1.6;
+  }
+  .loading {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--bg2);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 24px auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">JEBS</div>
+    <div class="tagline">Workout Tracker</div>
+    <div id="content">
+      <div class="loading"></div>
+      <div class="detail">Confirming your email...</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = 'https://fmtzoxytiizkbrovzohb.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtdHpveHl0aWl6a2Jyb3Z6b2hiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MjYwNjAsImV4cCI6MjA5NzAwMjA2MH0.coDV8wPK88iWx8pWWYvLT5CW9_OpN1u-YKvJfNrwgi4';
+    // Password reset links that land here (if Supabase sends them to this
+    // page instead of reset-password.html) are passed straight on.
+    const IS_RESET_LINK = /(^|&)type=recovery(&|$)/.test(window.location.hash.substring(1));
+    if (IS_RESET_LINK) window.location.replace('reset-password.html' + window.location.hash);
+    const sb = IS_RESET_LINK ? null : supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function showResult(success, message) {
+      const content = document.getElementById('content');
+      content.innerHTML = `
+        <div class="icon">${success ? '✅' : '⚠️'}</div>
+        <div class="status ${success ? 'success' : 'error'}">${success ? 'Email Confirmed!' : 'Confirmation Issue'}</div>
+        <div class="detail">${message}</div>
+      `;
+    }
+
+    // Supabase appends the result as a URL hash fragment, e.g.:
+    // #access_token=...&type=signup  (success)
+    // #error=access_denied&error_code=otp_expired  (failure)
+    async function handleConfirmation() {
+      if (IS_RESET_LINK) return;
+      const hash = window.location.hash.substring(1);
+      const params = new URLSearchParams(hash);
+
+      if (params.get('error')) {
+        const code = params.get('error_code') || 'unknown_error';
+        if (code === 'otp_expired') {
+          showResult(false, 'This confirmation link has expired. Please go back to the app and request a new one, or try signing up again.');
+        } else {
+          showResult(false, 'This confirmation link is no longer valid. Please return to the app and try again.');
+        }
+        return;
+      }
+
+      if (params.get('access_token')) {
+        // Supabase already confirmed the user server-side by the time this
+        // redirect happens — we're just acknowledging it here.
+        showResult(true, 'Your email is confirmed. You can close this tab and return to the Jebs Workout Tracker app to log in.');
+        return;
+      }
+
+      // Fallback: no recognizable params, but no error either
+      showResult(true, 'If you just clicked a confirmation link, your email should now be confirmed. You can close this tab and return to the app to log in.');
+    }
+
+    handleConfirmation();
+  </script>
+</body>
+</html>
